@@ -1,0 +1,77 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // UAE — Users Access Entrance. Sem endereço público próprio: os workers repassam /entrar* e /sair para cá
+  // (service binding) e perguntam pelo RPC de quem é a sessão.
+  //   Paciente (dr-clientes, paciente.exemplo.com): e-mail do cadastro + código de 6 dígitos por e-mail.
+  //   Médico (dr-doctor, doctor.exemplo.com): conta Cloudflare (OAuth client privado "Página do médico").
+  //   Ambiance (dr-ambiance, ambiance.exemplo.org): o mesmo fluxo do médico, com o OAuth client próprio (src/medico.ts).
+  //   Founder (exemplo.dev, domínio próprio do UAE): conta Cloudflare pelo app do Access "exemplo.dev" (OIDC).
+  "name": "uae",
+  "main": "src/index.ts",
+  // src/settlerui.css (design system SettlerUI, o mesmo arquivo do dr-clientes) entra no Worker como texto.
+  "rules": [
+    { "type": "Text", "globs": ["**/*.css"], "fallthrough": true }
+  ],
+  "account_id": "definido-na-implantacao",
+  "compatibility_date": "2026-11-18",
+  "workers_dev": false,
+  "preview_urls": false,
+  // Único endereço público do UAE: a entrada do founder. Pacientes e médico continuam chegando pelo service binding.
+  "routes": [{ "pattern": "exemplo.dev", "custom_domain": true }],
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "invocation_logs": false }
+  },
+
+  "d1_databases": [
+    // Tabela de acessos (um por usuário), códigos e sessões.
+    { "binding": "DB", "database_name": "uae", "database_id": "6509588c-e79a-4ab1-a3f8-2fcf0b4c0b0f", "migrations_dir": "migrations" },
+    // Cadastro do dr-clientes: só SELECT (de quem é cada e-mail).
+    { "binding": "CLIENTES_DB", "database_name": "dr-clientes", "database_id": "b70ab8a5-25c2-4dd5-83fa-c133a73e0fd3" }
+  ],
+
+  // Código por e-mail (Email Sending do exemplo.com).
+  "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["acesso@exemplo.com"] }],
+
+  // Pedidos de código e conferências: no máximo 10 por minuto por endereço IP.
+  "ratelimits": [{ "name": "LIMITE", "namespace_id": "4103", "simple": { "limit": 10, "period": 60 } }],
+
+  // Client secret do app do Access "exemplo.dev" (Access for SaaS, OIDC), no Secrets Store da conta.
+  "secrets_store_secrets": [
+    { "binding": "FOUNDER_OIDC_SECRET", "store_id": "ceac8411b530490b9b473ad7de81f45b", "secret_name": "MYSELFGUS_DEV_OIDC_CLIENT_SECRET" },
+    // Client secret do app do Access "Página do médico — doctor.exemplo.com" (Access for SaaS, OIDC, 05/12/2026).
+    { "binding": "MEDICO_OIDC_SECRET", "store_id": "ceac8411b530490b9b473ad7de81f45b", "secret_name": "DOCTOR_OIDC_CLIENT_SECRET" }
+  ],
+
+  // Limpeza diária de códigos, escolhas e sessões vencidas (06:17 UTC).
+  "triggers": { "crons": ["17 6 * * *"] },
+
+  "vars": {
+    "EMAIL_FROM": "acesso@exemplo.com",
+    "EMAIL_NOME": "Dr. Gustavo Mendes e Silva",
+    "WHATSAPP": "(11) 98706-5632",
+    // Para onde vai quem entrou.
+    "DESTINO": "/area",
+    // Página do médico: endereço, OAuth client (Manage Account → OAuth clients) e contas Cloudflare que podem entrar.
+    // Secret: MEDICO_OAUTH_SECRET (wrangler secret put).
+    "HOST_MEDICO": "doctor.exemplo.com",
+    "MEDICO_OAUTH_CLIENT_ID": "definido-na-implantacao",
+    "MEDICOS_EMAILS": "1@exemplo.org,medico.2@example.com,medico.1@example.com",
+    // Desde 05/12/2026 a entrada do médico é pelo app do Access (OIDC), o mesmo padrão do founder/WLS.
+    // A política do app ("Médico — doctor.exemplo.com") deixa os mesmos três e-mails.
+    "MEDICO_OIDC_CLIENT_ID": "c58be61356de81e6ce4a316295717e1ace4dcceeb32474a63955959daa3cda59",
+    "MEDICO_OIDC_EMISSOR": "https://voither.cloudflareaccess.com/cdn-cgi/access/sso/oidc/c58be61356de81e6ce4a316295717e1ace4dcceeb32474a63955959daa3cda59",
+    // Ambiance: endereço, OAuth client privado "Ambiance" (Manage Account → OAuth clients, criado em 04/12/2026),
+    // contas que podem entrar e destino. Secret: AMBIANCE_OAUTH_SECRET (wrangler secret put).
+    "HOST_AMBIANCE": "ambiance.exemplo.org",
+    "AMBIANCE_OAUTH_CLIENT_ID": "definido-na-implantacao",
+    "AMBIANCE_EMAILS": "1@exemplo.org,medico.2@example.com,medico.1@example.com",
+    "AMBIANCE_DESTINO": "/",
+    // Founder: endereço, domínio do cookie, app do Access (OIDC) e contas que podem entrar (a política do app já restringe).
+    "HOST_FOUNDER": "exemplo.dev",
+    "FOUNDER_COOKIE_DOMINIO": "exemplo.dev",
+    "FOUNDER_OIDC_CLIENT_ID": "03f2a52e3367b7717566e362ed045462906c0216fb0f702f21d1ffe8901071b0",
+    "FOUNDER_OIDC_EMISSOR": "https://voither.cloudflareaccess.com/cdn-cgi/access/sso/oidc/03f2a52e3367b7717566e362ed045462906c0216fb0f702f21d1ffe8901071b0",
+    "FOUNDER_EMAILS": "1@exemplo.org"
+  }
+}

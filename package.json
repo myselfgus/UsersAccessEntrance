@@ -1,0 +1,19 @@
+{
+  "name": "uae",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "UAE — Users Access Entrance: entrada dos pacientes do dr-clientes por e-mail do cadastro e código de uso único.",
+  "scripts": {
+    "types": "wrangler types",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import ./test/registrar.mjs --experimental-strip-types --test test/*.test.ts",
+    "db:migrate": "wrangler d1 migrations apply uae --remote",
+    "check": "npm run typecheck && npm test && wrangler deploy --dry-run",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "wrangler": "^4.151.1"
+  }
+}
