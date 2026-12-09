@@ -1,5 +1,15 @@
 <p align="center">
-  <img src="docs/marca/plataforma.svg" alt="Plataforma" width="420">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/marca/voither-fina-escuro.svg">
+    <img src="docs/marca/voither-fina.svg" alt="Voither" width="240">
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/marca/modulos-escuro.svg">
+    <img src="docs/marca/modulos.svg" alt="Módulos da Voither: Praticien, Utente, Kalender, Ambiance, Sema, Apotheca, Ward e Polypress" width="420">
+  </picture>
 </p>
 
 <h1 align="center">UAE · Users Access Entrance</h1>
@@ -13,7 +23,7 @@
 
 ---
 
-O **UAE** é a **porta de entrada** das páginas da plataforma. É ele que mostra a tela de entrar, confere quem é a pessoa e abre a sessão, para a página do paciente ([Usager](https://github.com/myselfgus/StageUsager)), a página do médico ([Praticien](https://github.com/myselfgus/StagePraticien)), o [Ambiance](https://github.com/myselfgus/StageAmbiance) e as páginas de administração.
+O **UAE** é a **porta de entrada** das páginas da plataforma. É ele que mostra a tela de entrar, confere quem é a pessoa e abre a sessão, para a página do paciente ([Utente](https://github.com/myselfgus/StageUsager)), a página do médico ([Praticien](https://github.com/myselfgus/StagePraticien)), o [Ambiance](https://github.com/myselfgus/StageAmbiance) e as páginas de administração.
 
 As páginas não fazem login por conta própria. Cada uma repassa `/entrar` e `/sair` ao UAE por service binding e, a cada pedido, pergunta a ele por RPC de quem é a sessão. O resultado é que existe **um só lugar** onde código de acesso, cookie de sessão, PKCE e conferência de token são implementados, e as páginas não guardam nada disso.
 
@@ -26,6 +36,7 @@ Quatro decisões explicam o desenho:
 
 ## Sumário
 
+- [Na Voither](#na-voither)
 - [Quem entra e como](#quem-entra-e-como)
 - [Arquitetura](#arquitetura)
 - [Como uma página usa o UAE](#como-uma-página-usa-o-uae)
@@ -38,10 +49,49 @@ Quatro decisões explicam o desenho:
 - [Rotas e RPC](#rotas-e-rpc)
 - [Segurança](#segurança)
 - [Telas](#telas)
+- [Recursos e dados](#recursos-e-dados)
 - [Tecnologia](#tecnologia)
+- [Comandos](#comandos)
 - [Estrutura do repositório](#estrutura-do-repositório)
 - [Testes](#testes)
+- [Sobre esta cópia pública](#sobre-esta-cópia-pública)
 - [Autoria](#autoria)
+
+## Na Voither
+
+A **Voither** é a plataforma. Cada módulo dela tem um nome, um ícone e uma cor. Este repositório (Worker `uae`) é infraestrutura comum aos módulos.
+
+| | Módulo | Papel | Cor | Código público |
+|---|---|---|---|---|
+| <img src="docs/marca/praticien.svg" alt="" height="22"> | Voither Praticien | médico | esmeralda `#00764F` | [StagePraticien](https://github.com/myselfgus/StagePraticien) |
+| <img src="docs/marca/utente.svg" alt="" height="22"> | Voither Utente | paciente | safira `#3A58C3` | [WorkerPatientAgent](https://github.com/myselfgus/WorkerPatientAgent) |
+| <img src="docs/marca/kalender.svg" alt="" height="22"> | Voither Kalender | agenda | água-marinha `#008399` | [StageSchedular](https://github.com/myselfgus/StageSchedular) |
+| <img src="docs/marca/ambiance.svg" alt="" height="22"> | Voither Ambiance | consulta | rubi `#AF283D` | [StageAmbiance](https://github.com/myselfgus/StageAmbiance), [WorkerScribeMeetings](https://github.com/myselfgus/WorkerScribeMeetings) |
+| <img src="docs/marca/sema.svg" alt="" height="22"> | Voither Sema | linguagem | ametista `#7945AB` | [StageSemiolex](https://github.com/myselfgus/StageSemiolex) |
+| <img src="docs/marca/apotheca.svg" alt="" height="22"> | Voither Apotheca | prescrição | topázio `#AB7306` | [apotheca](https://github.com/myselfgus/apotheca) |
+| <img src="docs/marca/ward.svg" alt="" height="22"> | Voither Ward | gestão | cornalina `#B64E10` | — |
+| <img src="docs/marca/polypress.svg" alt="" height="22"> | Voither Polypress | mídia | turmalina `#A8347F` | [WorkerMultimodalMedia](https://github.com/myselfgus/WorkerMultimodalMedia) |
+
+Infraestrutura comum aos módulos: [WorkerDevelopWorker](https://github.com/myselfgus/WorkerDevelopWorker), [UsersAccessEntrance](https://github.com/myselfgus/UsersAccessEntrance), [TrainingNewTrainees](https://github.com/myselfgus/TrainingNewTrainees), [LinguisticClinicalCorpus](https://github.com/myselfgus/LinguisticClinicalCorpus), [StageRTT](https://github.com/myselfgus/StageRTT), [StageMCP](https://github.com/myselfgus/StageMCP).
+
+### Com quem este serviço conversa
+
+```mermaid
+flowchart LR
+  n_uae(["UAE<br/>uae"])
+  n_s_ambiance["Voither Ambiance<br/>s-ambiance"]:::ambiance
+  n_dr_doctor["Voither Praticien<br/>dr-doctor"]:::praticien
+  n_wls["Voither Sema<br/>wls"]:::sema
+  n_s_ambiance -->|"fetch"| n_uae
+  n_dr_doctor -->|"fetch"| n_uae
+  n_wls -->|"fetch"| n_uae
+  classDef praticien stroke:#00764F,stroke-width:2px
+  classDef ambiance stroke:#AF283D,stroke-width:2px
+  classDef sema stroke:#7945AB,stroke-width:2px
+  style n_uae stroke-width:4px
+```
+
+As setas vêm das ligações de serviço declaradas no `wrangler.jsonc` deste repositório e dos outros repositórios públicos da Voither. O rótulo da seta é o ponto de entrada chamado (`fetch` quando a chamada é HTTP).
 
 ## Quem entra e como
 
@@ -59,7 +109,7 @@ O endereço do pedido decide qual entrada responde: o Worker compara o nome do h
 ```mermaid
 flowchart LR
     subgraph Paginas["Páginas da plataforma"]
-        PAC["Usager<br/>página do paciente"]
+        PAC["Utente<br/>página do paciente"]
         MED["Praticien<br/>página do médico"]
         AMB["Ambiance"]
         ADM["Páginas de administração"]
@@ -102,7 +152,7 @@ O único endereço público próprio do UAE é o da administração. Para as out
 sequenceDiagram
     autonumber
     actor P as Pessoa
-    participant G as Página (Usager, Praticien, Ambiance)
+    participant G as Página (Utente, Praticien, Ambiance)
     participant U as UAE
 
     P->>G: abre a página
@@ -156,7 +206,7 @@ sequenceDiagram
 ```
 
 - **A resposta é a mesma com e sem cadastro.** Depois de informar o e-mail, a pessoa sempre vai para a tela do código. A página não revela quem é paciente do consultório.
-- **O cadastro é a fonte.** O e-mail de cada pessoa vem do cadastro do Usager, lido direto do banco dele, só com consulta. A tabela `acessos` do UAE é uma cópia mínima (identificador, nome e e-mail), atualizada a cada entrada, com um campo a mais: `ativo`.
+- **O cadastro é a fonte.** O e-mail de cada pessoa vem do cadastro do Utente, lido direto do banco dele, só com consulta. A tabela `acessos` do UAE é uma cópia mínima (identificador, nome e e-mail), atualizada a cada entrada, com um campo a mais: `ativo`.
 - **Bloqueio de entrada.** Desativar um acesso impede a entrada e encerra na hora as sessões abertas daquela pessoa.
 - **Vários cadastros no mesmo e-mail.** Uma mãe que usa o próprio e-mail para os cadastros dos filhos, por exemplo, confirma o código uma vez e escolhe por qual cadastro entrar. A escolha é protegida por um token próprio, válido por 10 minutos.
 - **E-mail mascarado.** Na tela do código, o e-mail aparece parcialmente oculto.
@@ -384,6 +434,28 @@ O Worker exporta um `WorkerEntrypoint`. As páginas o alcançam por service bind
 
 As telas são HTML gerado no próprio Worker, sem framework e sem JavaScript obrigatório: os formulários funcionam por envio comum. Elas seguem o design system **Filete**, com a cor de cada produto: índigo para o paciente, verde para o médico e rubi para o Ambiance. A animação de abertura não toca para quem pede redução de movimento no sistema.
 
+## Recursos e dados
+
+Onde este Worker guarda dados e o que ele usa da Cloudflare, lido do `wrangler.jsonc`.
+
+```mermaid
+flowchart LR
+  W(["Worker<br/>uae"])
+  W --- r1[("D1<br/>uae")]
+  W --- r2[("D1<br/>dr-clientes")]
+  W --- r3["Envio de e-mail"]
+  W --- r4["Secrets Store"]
+  W --- r5["Cron"]
+```
+
+| Recurso | Nome | Binding |
+|---|---|---|
+| D1 | `uae` | `DB` |
+| D1 | `dr-clientes` | `CLIENTES_DB` |
+| Envio de e-mail | — | — |
+| Secrets Store | — | — |
+| Cron | — | — |
+
 ## Tecnologia
 
 | Camada | Uso |
@@ -398,6 +470,19 @@ As telas são HTML gerado no próprio Worker, sem framework e sem JavaScript obr
 | Cron Triggers | limpeza diária |
 
 O Worker não tem dependência de biblioteca em tempo de execução: OAuth, PKCE, leitura e conferência de JWT e cookies são escritos sobre as APIs da plataforma.
+
+## Comandos
+
+| Comando | O que roda |
+|---|---|
+| `npm run types` | `wrangler types` |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run test` | `node --import ./test/registrar.mjs --experimental-strip-types --test test/*.test.ts` |
+| `npm run db:migrate` | `wrangler d1 migrations apply uae --remote` |
+| `npm run check` | `npm run typecheck && npm test && wrangler deploy --dry-run` |
+| `npm run deploy` | `wrangler deploy` |
+
+Nesta cópia, os endereços e identificadores do `wrangler.jsonc` são exemplos. Para publicar, é preciso trocar pelos da própria conta Cloudflare.
 
 ## Estrutura do repositório
 
@@ -415,6 +500,13 @@ test/            testes
 ## Testes
 
 `npm test` roda os testes com o executor nativo do Node. As funções de `util.ts` usam só Web Crypto e `TextEncoder`, então rodam iguais no Worker e nos testes, sem simulação. Estão cobertos o formato do código, o hash amarrado a identificador e e-mail, a comparação, a normalização de e-mail, os cookies, o desafio PKCE (com o exemplo da RFC 7636), a conferência de assinatura e das declarações do `id_token`, a validação do endereço de volta e, ponta a ponta com banco simulado, a entrada do Ambiance: o redirecionamento com PKCE, o retorno, a recusa de conta fora da lista e a separação entre a sessão do médico e a do Ambiance.
+
+## Sobre esta cópia pública
+
+- **Estado do código:** igual ao da fonte em 06/12/2026 (commit `75ba940` da fonte).
+- **O que muda em relação à fonte:** 13 arquivos, em que endereços e identificadores de implantação foram trocados por exemplos. Os outros arquivos de código são idênticos, um a um.
+- **O que não vem:** as notas internas de desenvolvimento e o histórico de commits, que ficam na fonte.
+- **Uso:** público para leitura; todos os direitos reservados. Veja [LICENSE](LICENSE).
 
 ## Autoria
 
